@@ -1,0 +1,1345 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Khalifah JWS TV v21</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Inter:wght@500;700;800;900&family=Oswald:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; user-select: none; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000;
+      color: #fff;
+      font-family: 'Inter', sans-serif;
+    }
+    .font-display { font-family: 'Oswald', 'Inter', sans-serif; }
+    .font-arabic { font-family: 'Amiri', serif; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .text-outline {
+      text-shadow:
+        -2px -2px 0 #000,
+         2px -2px 0 #000,
+        -2px  2px 0 #000,
+         2px  2px 0 #000,
+         0 4px 10px rgba(0, 0, 0, 0.85);
+    }
+    .text-shadow-hard {
+      text-shadow: 0 3px 10px rgba(0, 0, 0, 0.9);
+    }
+    .fade-swap { transition: opacity 0.35s ease; }
+    .marquee-wrap {
+      overflow: hidden;
+      white-space: nowrap;
+      width: 100%;
+    }
+    .marquee-inner {
+      display: inline-block;
+      padding-left: 100%;
+      animation: marquee-run 38s linear infinite;
+    }
+    @keyframes marquee-run {
+      0% { transform: translateX(0%); }
+      100% { transform: translateX(-100%); }
+    }
+    .drawer-scroll::-webkit-scrollbar { width: 6px; }
+    .drawer-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.25);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Wadah Utama 16:9 / Fullscreen -->
+  <div id="tv-root" class="relative w-screen h-screen overflow-hidden bg-black">
+
+    <!-- ==================== MODE 1: TAMPILAN UTAMA (NORMAL) ==================== -->
+    <section id="mode-normal" class="relative w-full h-full flex flex-col justify-between">
+      <!-- Lapisan Background Gambar -->
+      <div id="bg-canvas" class="absolute inset-0 z-0 bg-center bg-cover transition-all duration-500"></div>
+      <!-- Lapisan Background Video Lokal -->
+      <video id="main-bg-video" autoplay loop muted playsinline
+             class="hidden absolute inset-0 z-[1] w-full h-full object-cover pointer-events-none"></video>
+      <!-- Lapisan Overlay Kegelapan -->
+      <div id="bg-overlay" class="absolute inset-0 z-[2] transition-all duration-300" style="background: rgba(0,0,0,0.45);"></div>
+
+      <!-- Header -->
+      <header id="header-bar" class="relative z-10 w-full px-3 sm:px-6 pt-2 pb-1 flex items-start justify-between gap-2">
+        <!-- Kiri: Hari, Tanggal Masehi & Pill Hijriah / Pasaran Jawa -->
+        <div class="flex flex-col items-start min-w-0">
+          <div id="hdr-day" class="text-sm sm:text-2xl font-extrabold leading-tight text-white text-shadow-hard">Rabu</div>
+          <div id="hdr-date" class="text-xs sm:text-xl font-extrabold leading-tight text-yellow-300 text-shadow-hard">30 Desember 2026</div>
+          <div class="mt-1 -ml-3 sm:-ml-6 bg-white/95 text-black pl-4 sm:pl-7 pr-4 sm:pr-5 py-0.5 sm:py-1 rounded-r-full shadow-lg">
+            <span id="hdr-subdate" class="fade-swap text-[11px] sm:text-base md:text-lg font-black whitespace-nowrap">21 Rajab 1448 H</span>
+          </div>
+        </div>
+
+        <!-- Tengah: Nama Masjid & Kota -->
+        <div class="flex-1 text-center px-1 min-w-0">
+          <h1 id="hdr-mosque" class="font-display text-lg sm:text-4xl md:text-5xl font-bold tracking-wide uppercase leading-none text-shadow-hard truncate">
+            MASJID AT - TAQWA
+          </h1>
+          <p id="hdr-city" class="mt-1 text-xs sm:text-xl md:text-2xl font-bold leading-tight text-shadow-hard truncate">
+            Cileungsi, Bogor, Jawa Barat
+          </p>
+        </div>
+
+        <!-- Kanan: Jam Besar Real-Time -->
+        <div class="flex flex-col items-end shrink-0">
+          <div id="hdr-clock" class="tabular-nums text-2xl sm:text-5xl md:text-6xl font-black leading-none text-shadow-hard">
+            06:12:00
+          </div>
+          <div class="mt-1 flex items-center gap-1.5 text-[10px] sm:text-xs font-semibold text-white/85 text-shadow-hard">
+            <span id="auto-badge" class="inline-block w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span>Khalifah JWS TV v21</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Area Tengah: Bersih menampilkan background gambar / video -->
+      <main class="relative z-10 flex-1"></main>
+
+      <!-- Bagian Bawah: Countdown Sholat & Hari Besar + 6 Jadwal + Running Text -->
+      <div class="relative z-10 w-full flex flex-col">
+        <div class="w-full flex items-center justify-between gap-2 mb-1">
+          <div class="bg-white/95 text-black pl-3 sm:pl-5 pr-4 sm:pr-6 py-0.5 sm:py-1 rounded-r-full shadow-lg flex items-center gap-1.5 text-xs sm:text-lg md:text-xl font-black whitespace-nowrap">
+            <span id="next-name">Dzuhur</span>
+            <span>-</span>
+            <span id="next-countdown" class="tabular-nums text-red-600">05:52:00</span>
+          </div>
+          <div class="bg-white/95 text-black pl-4 sm:pl-6 pr-3 sm:pr-5 py-0.5 sm:py-1 rounded-l-full shadow-lg text-xs sm:text-lg md:text-xl font-black whitespace-nowrap">
+            <span id="holiday-text" class="fade-swap">Tahun Baru Hijriyah 160 hari lagi</span>
+          </div>
+        </div>
+
+        <!-- 6 Kotak Jadwal Sholat -->
+        <div id="prayer-grid" class="w-full grid grid-cols-6 gap-[2px] bg-black/85"></div>
+
+        <!-- Running Text + Basmalah & Kata Mutiara Islami -->
+        <footer class="relative w-full bg-black h-9 sm:h-12 flex items-center border-t border-white/15 px-2">
+          <div class="marquee-wrap">
+            <div id="running-text" class="marquee-inner text-sm sm:text-xl md:text-2xl font-bold tracking-wide">
+              <span class="font-arabic text-emerald-400 text-lg sm:text-2xl md:text-3xl mx-2">بِسْمِ اللَّهِ الرَّحْمٰنِ الرَّحِيْمِ</span>
+              <span id="running-body">-- Dengan nama Allah yang Maha Pengasih lagi Maha Penyayang.</span>
+            </div>
+          </div>
+          <span class="hidden md:inline-block shrink-0 ml-3 text-[10px] text-white/60">
+            AP Mode, SSID= Khalifah JWS TV V2, ip= 192.168.4.1
+          </span>
+        </footer>
+      </div>
+    </section>
+
+    <!-- ==================== MODE 2: MENJELANG ADZAN ==================== -->
+    <section id="mode-pre-adzan" class="hidden fixed inset-0 z-30 flex flex-col bg-black">
+      <div class="w-full bg-[#e62e14] py-4 sm:py-6 text-center shadow-lg">
+        <h2 class="font-display text-3xl sm:text-6xl md:text-7xl font-bold tracking-wide uppercase">MENJELANG ADZAN</h2>
+      </div>
+      <div class="w-full bg-[#f3f3f1] py-3 sm:py-5 text-center shadow-md">
+        <h3 id="pre-prayer-name" class="font-display text-3xl sm:text-6xl md:text-7xl font-bold text-black uppercase">DZUHUR</h3>
+      </div>
+      <div class="relative flex-1 flex items-center justify-center" style="background: radial-gradient(circle at 22% 55%, #f59e0b 0%, #92400e 28%, #27272a 72%, #111 100%);">
+        <div class="relative w-52 h-52 sm:w-72 sm:h-72 flex items-center justify-center">
+          <svg class="w-full h-full -rotate-90" viewBox="0 0 120 120">
+            <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="8" />
+            <circle id="pre-ring" cx="60" cy="60" r="50" fill="none" stroke="#34d399" stroke-width="8" stroke-dasharray="314.16" stroke-dashoffset="0" class="transition-all duration-1000 linear" />
+          </svg>
+          <span id="pre-timer" class="absolute tabular-nums text-5xl sm:text-7xl font-black text-white text-shadow-hard">0:10</span>
+        </div>
+        <div class="absolute right-3 bottom-2 text-[10px] sm:text-xs text-white/70 font-medium">
+          AP Mode, SSID= Khalifah JWS TV V2, ip= 192.168.4.1
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MODE 3: SAATNYA ADZAN ==================== -->
+    <section id="mode-adzan" class="hidden fixed inset-0 z-30 flex flex-col items-center justify-center bg-black px-4">
+      <div class="flex-1 flex flex-col items-center justify-center text-center">
+        <h2 class="font-display text-4xl sm:text-7xl font-bold">Saatnya Adzan</h2>
+        <h3 id="adzan-prayer-name" class="font-display text-5xl sm:text-8xl md:text-9xl font-bold text-[#ff8800] uppercase mt-2">DZUHUR</h3>
+        <div class="mt-7 px-8 sm:px-12 py-2 sm:py-3 rounded-full border-4 border-white">
+          <span id="adzan-clock" class="tabular-nums text-4xl sm:text-7xl font-black text-[#ff2200]">12:04:00</span>
+        </div>
+      </div>
+      <div class="w-full h-12 sm:h-16 bg-white/20 mb-14 sm:mb-20 overflow-hidden">
+        <div id="adzan-progress" class="h-full bg-[#f2f2f2] transition-all duration-1000 linear" style="width: 100%;"></div>
+      </div>
+      <div class="absolute right-3 bottom-2 text-[10px] sm:text-xs text-white/70 font-medium">
+        AP Mode, SSID= Khalifah JWS TV V2, ip= 192.168.4.1
+      </div>
+    </section>
+
+    <!-- ==================== MODE 4: IQOMAH ==================== -->
+    <section id="mode-iqomah" class="hidden fixed inset-0 z-30 flex flex-col items-center justify-center bg-black px-4">
+      <h2 class="font-display text-4xl sm:text-7xl font-bold tracking-wider uppercase mb-6">IQOMAH</h2>
+      <div id="iqomah-timer" class="tabular-nums text-7xl sm:text-9xl md:text-[11rem] font-black text-[#ff2a00] leading-none">10 : 00</div>
+      <div class="absolute right-3 bottom-2 text-[10px] sm:text-xs text-white/70 font-medium">
+        AP Mode, SSID= Khalifah JWS TV V2, ip= 192.168.4.1
+      </div>
+    </section>
+
+    <!-- ==================== MODE 5: WAKTU SHOLAT ==================== -->
+    <section id="mode-sholat" class="hidden fixed inset-0 z-30 flex flex-col items-center justify-center bg-black px-4">
+      <div class="px-8 sm:px-14 py-4 sm:py-6 rounded-full border-4 border-white mb-8">
+        <span id="sholat-clock" class="tabular-nums text-5xl sm:text-8xl font-black text-[#ff2200]">12:16:00</span>
+      </div>
+      <h2 id="sholat-label" class="font-display text-3xl sm:text-6xl md:text-7xl font-bold text-[#ff8c00] text-center">Waktu Sholat Dzuhur</h2>
+      <div class="absolute right-3 bottom-2 text-[10px] sm:text-xs text-white/50 font-medium">
+        AP Mode, SSID= Khalifah JWS TV V2, ip= 192.168.4.1
+      </div>
+    </section>
+
+    <!-- Tombol Gear Transparan Pojok Kiri Bawah -->
+    <button id="btn-open-drawer" type="button" title="Pengaturan Khalifah JWS TV"
+            class="fixed bottom-3 left-3 z-40 w-11 h-11 rounded-full bg-black/45 hover:bg-black/85 text-white/60 hover:text-white border border-white/15 hover:border-white/40 flex items-center justify-center shadow-lg transition backdrop-blur-sm">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+      </svg>
+    </button>
+
+    <!-- Toast Notifikasi -->
+    <div id="toast" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-emerald-600 text-white text-xs sm:text-sm font-bold px-4 py-2 rounded-full shadow-xl"></div>
+
+    <!-- ==================== PANEL PENGATURAN (DRAWER) ==================== -->
+    <aside id="settings-drawer" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex justify-start">
+      <div class="w-full max-w-md bg-zinc-950 text-white h-full border-r border-white/15 flex flex-col shadow-2xl">
+        <div class="px-5 py-4 border-b border-white/10 flex items-center justify-between bg-zinc-900/60">
+          <div>
+            <h2 class="text-base font-extrabold text-emerald-400">Pengaturan Khalifah JWS TV v21</h2>
+            <p class="text-xs text-zinc-400">Tema, 4 Layar Otomatis, Jadwal, Background & Video</p>
+          </div>
+          <button id="btn-close-drawer" type="button" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold">Tutup</button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto drawer-scroll p-5 space-y-5 text-sm">
+          <!-- Fullscreen -->
+          <button id="btn-fullscreen" type="button" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-bold text-white shadow">
+            Mode Fullscreen TV
+          </button>
+
+          <!-- Pilih Tema 1 - 5 -->
+          <div>
+            <p class="text-xs font-bold uppercase text-zinc-400 mb-2">Tema Tampilan (1 - 5)</p>
+            <div class="grid grid-cols-5 gap-2">
+              <button type="button" data-theme="1" class="theme-btn py-2 rounded-lg font-bold border border-white/15 bg-zinc-900 hover:bg-zinc-800 transition">1</button>
+              <button type="button" data-theme="2" class="theme-btn py-2 rounded-lg font-bold border border-white/15 bg-zinc-900 hover:bg-zinc-800 transition">2</button>
+              <button type="button" data-theme="3" class="theme-btn py-2 rounded-lg font-bold border border-white/15 bg-zinc-900 hover:bg-zinc-800 transition">3</button>
+              <button type="button" data-theme="4" class="theme-btn py-2 rounded-lg font-bold border border-white/15 bg-zinc-900 hover:bg-zinc-800 transition">4</button>
+              <button type="button" data-theme="5" class="theme-btn py-2 rounded-lg font-bold border border-white/15 bg-zinc-900 hover:bg-zinc-800 transition">5</button>
+            </div>
+          </div>
+
+          <!-- Otomatisasi 4 Layar Khusus -->
+          <div class="space-y-2.5 border-t border-white/10 pt-4">
+            <div class="flex items-center justify-between">
+              <p class="text-xs font-bold uppercase text-zinc-400">Otomatisasi 4 Layar Khusus</p>
+              <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-bold">
+                <input id="inp-auto-mode" type="checkbox" class="w-4 h-4 accent-emerald-500" />
+                <span id="auto-mode-label" class="text-emerald-400">ON</span>
+              </label>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="text-[10px] text-zinc-400">Menjelang Adzan (detik)</label>
+                <input id="inp-pre-sec" type="number" min="5" max="120" class="mt-0.5 w-full rounded-lg bg-zinc-900 border border-white/15 px-2.5 py-1.5 text-xs" />
+              </div>
+              <div>
+                <label class="text-[10px] text-zinc-400">Saatnya Adzan (detik)</label>
+                <input id="inp-adzan-sec" type="number" min="10" max="600" class="mt-0.5 w-full rounded-lg bg-zinc-900 border border-white/15 px-2.5 py-1.5 text-xs" />
+              </div>
+              <div>
+                <label class="text-[10px] text-zinc-400">Iqomah (menit)</label>
+                <input id="inp-iqomah" type="number" min="1" max="30" class="mt-0.5 w-full rounded-lg bg-zinc-900 border border-white/15 px-2.5 py-1.5 text-xs" />
+              </div>
+              <div>
+                <label class="text-[10px] text-zinc-400">Waktu Sholat (menit)</label>
+                <input id="inp-sholat-min" type="number" min="1" max="45" class="mt-0.5 w-full rounded-lg bg-zinc-900 border border-white/15 px-2.5 py-1.5 text-xs" />
+              </div>
+            </div>
+
+            <p class="text-[11px] font-semibold text-zinc-400 pt-1">Preview / Simulasi Manual</p>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" data-mode="normal" class="mode-btn col-span-2 py-2 rounded-lg font-bold bg-emerald-700 hover:bg-emerald-600 transition">
+                Kembali ke Mode Otomatis / Normal
+              </button>
+              <button type="button" data-mode="pre-adzan" class="mode-btn py-2 rounded-lg font-semibold bg-zinc-900 border border-white/15 hover:bg-red-700 transition">Menjelang Adzan</button>
+              <button type="button" data-mode="adzan" class="mode-btn py-2 rounded-lg font-semibold bg-zinc-900 border border-white/15 hover:bg-amber-700 transition">Saatnya Adzan</button>
+              <button type="button" data-mode="iqomah" class="mode-btn py-2 rounded-lg font-semibold bg-zinc-900 border border-white/15 hover:bg-orange-700 transition">Iqomah</button>
+              <button type="button" data-mode="sholat" class="mode-btn py-2 rounded-lg font-semibold bg-zinc-900 border border-white/15 hover:bg-zinc-700 transition">Waktu Sholat</button>
+            </div>
+          </div>
+
+          <!-- Identitas Masjid & Running Text -->
+          <div class="space-y-2.5 border-t border-white/10 pt-4">
+            <p class="text-xs font-bold uppercase text-zinc-400">Identitas Masjid & Running Text</p>
+            <div>
+              <label class="text-[11px] text-zinc-400">Nama Masjid</label>
+              <input id="inp-mosque" type="text" class="mt-0.5 w-full rounded-lg bg-zinc-900 border border-white/15 px-3 py-2 text-xs focus:outline-none focus:border-emerald-400" />
+            </div>
+            <div>
+              <label class="text-[11px] text-zinc-400">Kota / Lokasi</label>
+              <input id="inp-city" type="text" class="mt-0.5 w-full rounded-lg bg-zinc-900 border border-white/15 px-3 py-2 text-xs focus:outline-none focus:border-emerald-400" />
+            </div>
+            <div>
+              <label class="text-[11px] text-zinc-400">Kata Mutiara / Running Text</label>
+              <textarea id="inp-running" rows="3" class="mt-0.5 w-full rounded-lg bg-zinc-900 border border-white/15 px-3 py-2 text-xs focus:outline-none focus:border-emerald-400"></textarea>
+            </div>
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-zinc-400">Kecepatan Running Text (detik/putaran)</span>
+                <span id="speed-val" class="text-emerald-400 font-bold tabular-nums">38s</span>
+              </div>
+              <input id="inp-speed" type="range" min="15" max="90" step="1" value="38" class="w-full accent-emerald-500" />
+            </div>
+          </div>
+
+          <!-- Background & Video -->
+          <div class="space-y-3 border-t border-white/10 pt-4">
+            <div class="flex items-center justify-between">
+              <p class="text-xs font-bold uppercase text-zinc-400">Background & Video</p>
+              <button id="btn-reset-bg" type="button" class="text-xs font-bold text-amber-400 hover:text-amber-300">Reset Default</button>
+            </div>
+
+            <!-- Upload & Kontrol Video Lokal (IndexedDB) -->
+            <div class="p-3 rounded-xl bg-zinc-900/80 border border-white/10 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold text-emerald-300 uppercase tracking-wide">Video Background (IndexedDB)</span>
+                <span id="video-status-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-400">Tidak ada</span>
+              </div>
+              <div id="video-preview-box" class="text-[11px] text-zinc-300 bg-black/50 border border-white/10 rounded-lg px-3 py-2 truncate">
+                Belum ada video diupload.
+              </div>
+              <label class="block w-full py-2 px-3 rounded-lg bg-sky-600/20 border border-sky-400/50 text-center text-xs font-bold text-sky-200 cursor-pointer hover:bg-sky-600/30 transition">
+                <span id="video-file-label">Upload Video Sendiri (MP4/WebM/Ogg)</span>
+                <input id="inp-bg-video" type="file" accept="video/mp4,video/webm,video/ogg,video/*" class="hidden" />
+              </label>
+              <div class="grid grid-cols-2 gap-2">
+                <button id="btn-video-play" type="button" class="py-1.5 px-2.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-white/10 text-xs font-bold transition">
+                  Pause Video
+                </button>
+                <button id="btn-video-mute" type="button" class="py-1.5 px-2.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-white/10 text-xs font-bold transition">
+                  Unmute Suara
+                </button>
+              </div>
+              <div>
+                <div class="flex justify-between text-[11px] mb-1">
+                  <span class="text-zinc-400">Volume Video</span>
+                  <span id="video-vol-val" class="text-emerald-400 font-bold tabular-nums">50%</span>
+                </div>
+                <input id="inp-video-vol" type="range" min="0" max="100" step="5" value="50" class="w-full accent-sky-500" />
+              </div>
+              <button id="btn-video-remove" type="button" class="w-full py-1.5 px-2.5 rounded-lg bg-red-600/20 hover:bg-red-600/35 border border-red-400/40 text-xs font-bold text-red-200 transition">
+                Hapus Video / Kembali ke Gambar
+              </button>
+            </div>
+
+            <!-- Preview Thumbnail Background Gambar -->
+            <div class="relative w-full h-24 rounded-xl overflow-hidden border border-white/20 bg-zinc-900">
+              <div id="bg-preview-thumb" class="w-full h-full bg-center bg-cover"></div>
+              <div id="bg-preview-label" class="absolute inset-x-0 bottom-0 bg-black/70 text-[10px] font-bold px-2.5 py-1 text-emerald-300 truncate">
+                Preset: Makkah
+              </div>
+            </div>
+            <div id="bg-presets" class="grid grid-cols-3 gap-2"></div>
+            <label class="block w-full py-2.5 px-3 rounded-xl bg-emerald-600/20 border border-emerald-400/50 text-center text-xs font-bold text-emerald-200 cursor-pointer hover:bg-emerald-600/30 transition">
+              <span id="bg-file-label">Upload Foto Sendiri (JPG/PNG/WebP)</span>
+              <input id="inp-bg-file" type="file" accept="image/*" class="hidden" />
+            </label>
+            <div class="flex gap-2">
+              <input id="inp-bg-url" type="url" placeholder="https://contoh.com/bg.jpg" class="flex-1 rounded-lg bg-zinc-900 border border-white/15 px-2.5 py-1.5 text-xs" />
+              <button id="btn-apply-url" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-bold">Pakai</button>
+            </div>
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-zinc-400">Kegelapan Overlay</span>
+                <span id="overlay-val" class="text-emerald-400 font-bold tabular-nums">45%</span>
+              </div>
+              <input id="inp-overlay" type="range" min="0" max="85" step="5" value="45" class="w-full accent-emerald-500" />
+            </div>
+          </div>
+
+          <!-- Jadwal Sholat Cileungsi -->
+          <div class="space-y-2 border-t border-white/10 pt-4">
+            <div class="flex items-center justify-between gap-2">
+              <p class="text-xs font-bold uppercase text-zinc-400">Jadwal Sholat</p>
+              <button id="btn-preset-cileungsi" type="button" class="text-xs font-bold text-emerald-400 hover:text-emerald-300">
+                Terapkan Preset Cileungsi
+              </button>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="text-[10px] text-zinc-400">SUBUH</label>
+                <input id="p-subuh" type="time" class="mt-0.5 w-full rounded-lg bg-zinc-900 border border-white/15 px-2 py-1.5 text-xs" />
+              </div>
+              <div>
+                <label class="text-[10px] text-zinc-400">SYURUQ</label>
+                <input id="p-syuruq" type="time" class="mt-0.5 w-full rounded-lg bg-zinc-900 border border-white/15 px-2 py-1.5 text-xs" />
+              </div>
+              <div>
+                <label class="text-[10px] text-zinc-400">DZUHUR</label>
+                <input id="p-dzuhur" type="time" class="mt-0.5 w-full rounded-lg bg-zinc-900 border border-white/15 px-2 py-1.5 text-xs" />
+              </div>
+              <div>
+                <label class="text-[10px] text-zinc-400">ASHAR</label>
+                <input id="p-ashar" type="time" class="mt-0.5 w-full rounded-lg bg-zinc-900 border border-white/15 px-2 py-1.5 text-xs" />
+              </div>
+              <div>
+                <label class="text-[10px] text-zinc-400">MAGHRIB</label>
+                <input id="p-maghrib" type="time" class="mt-0.5 w-full rounded-lg bg-zinc-900 border border-white/15 px-2 py-1.5 text-xs" />
+              </div>
+              <div>
+                <label class="text-[10px] text-zinc-400">ISYA'</label>
+                <input id="p-isya" type="time" class="mt-0.5 w-full rounded-lg bg-zinc-900 border border-white/15 px-2 py-1.5 text-xs" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Tombol Simpan & Reset -->
+          <div class="flex gap-2 pt-2">
+            <button id="btn-save" type="button" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-bold text-white transition">
+              Simpan Pengaturan
+            </button>
+            <button id="btn-reset-all" type="button" class="py-2.5 px-4 rounded-xl bg-zinc-800 hover:bg-zinc-700 font-semibold text-white transition">
+              Reset
+            </button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+  </div>
+
+  <!-- ==================== JAVASCRIPT ==================== -->
+  <script>
+    const STORAGE_KEY = 'khalifah_jws_v21_cileungsi_v2';
+    const VIDEO_DB_NAME = 'khalifah_jws_media';
+    const VIDEO_STORE_NAME = 'videos';
+    const VIDEO_KEY = 'bg_video';
+
+    const PRAYER_KEYS = ['subuh', 'syuruq', 'dzuhur', 'ashar', 'maghrib', 'isya'];
+    // Hanya 5 sholat fardhu yang dipakai untuk countdown, highlight merah, dan layar otomatis
+    const OBLIGATORY_KEYS = ['subuh', 'dzuhur', 'ashar', 'maghrib', 'isya'];
+    const PRAYER_LABELS = {
+      subuh: 'SUBUH',
+      syuruq: 'SYURUQ',
+      dzuhur: 'DZUHUR',
+      ashar: 'ASHAR',
+      maghrib: 'MAGHRIB',
+      isya: "ISYA'"
+    };
+
+    // Preset Default Jadwal Sholat Cileungsi, Bogor, Jawa Barat
+    const CILEUNGSI_PRAYERS = {
+      subuh: '04:36',
+      syuruq: '05:54',
+      dzuhur: '12:04',
+      ashar: '15:30',
+      maghrib: '18:17',
+      isya: '19:32'
+    };
+
+    const DEFAULT_STATE = {
+      theme: 1,
+      autoMode: true,
+      preAdzanSeconds: 10,
+      adzanSeconds: 120,
+      iqomahMinutes: 10,
+      sholatMinutes: 10,
+      mosqueName: 'MASJID AT - TAQWA',
+      mosqueCity: 'Cileungsi, Bogor, Jawa Barat',
+      runningText: 'Dengan nama Allah yang Maha Pengasih lagi Maha Penyayang. • "Sesungguhnya shalat itu mencegah dari perbuatan keji dan mungkar." (Q.S Al-Ankabut: 45) • "Shalat berjamaah lebih utama 27 derajat daripada shalat sendirian." (HR. Bukhari & Muslim) • "Ingatlah, hanya dengan mengingat Allah hati menjadi tenteram." (Q.S Ar-Ra\'d: 28) • "Luruskan dan rapatkan shaf sebelum sholat berjamaah." • "Sebaik-baik manusia adalah yang paling bermanfaat bagi manusia lainnya." (HR. Ahmad)',
+      marqueeSpeed: 38,
+      bgType: 'preset',
+      bgValue: 'makkah',
+      bgOverlay: 45,
+      videoMuted: true,
+      videoVolume: 0.5,
+      videoPausedByUser: false,
+      videoName: '',
+      prayers: { ...CILEUNGSI_PRAYERS }
+    };
+
+    const BG_PRESETS = [
+      {
+        id: 'makkah',
+        label: 'Makkah',
+        css: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1280' height='720' viewBox='0 0 1280 720'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%2308131f'/%3E%3Cstop offset='60%25' stop-color='%2316324a'/%3E%3Cstop offset='100%25' stop-color='%230b1318'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='1280' height='720' fill='url(%23g)'/%3E%3Ccircle cx='640' cy='460' r='260' fill='none' stroke='%23f5d061' stroke-opacity='0.22' stroke-width='26'/%3E%3Crect x='595' y='415' width='90' height='90' fill='%23111' stroke='%23f5d061' stroke-width='4'/%3E%3C/svg%3E")`
+      },
+      {
+        id: 'emerald',
+        label: 'Kubah Hijau',
+        css: 'radial-gradient(circle at 50% 35%, #10b981 0%, #065f46 52%, #022c22 100%)'
+      },
+      {
+        id: 'sunset',
+        label: 'Senja',
+        css: 'linear-gradient(135deg, #f59e0b 0%, #9a3412 45%, #1e1b4b 100%)'
+      },
+      {
+        id: 'royal',
+        label: 'Biru Masjid',
+        css: 'radial-gradient(circle at 50% 25%, #0ea5e9 0%, #1e3a8a 55%, #090d16 100%)'
+      },
+      {
+        id: 'gold',
+        label: 'Emas Gelap',
+        css: 'radial-gradient(circle at 50% 40%, #78350f 0%, #27272a 55%, #09090b 100%)'
+      },
+      {
+        id: 'dark',
+        label: 'Hitam Polos',
+        css: 'linear-gradient(180deg, #18181b 0%, #000000 100%)'
+      }
+    ];
+
+    const ISLAMIC_HOLIDAYS = [
+      { name: 'Tahun Baru Hijriyah', hMonth: 1, hDay: 1 },
+      { name: 'Maulid Nabi', hMonth: 3, hDay: 12 },
+      { name: "Isra Mi'raj", hMonth: 7, hDay: 27 },
+      { name: 'Bulan Ramadhan', hMonth: 9, hDay: 1 },
+      { name: 'Idul Fitri', hMonth: 10, hDay: 1 },
+      { name: 'Idul Adha', hMonth: 12, hDay: 10 }
+    ];
+
+    const HIJRI_MONTHS = [
+      'Muharram', 'Safar', 'Rabiul Awal', 'Rabiul Akhir',
+      'Jumadil Awal', 'Jumadil Akhir', 'Rajab', "Sya'ban",
+      'Ramadhan', 'Syawal', 'Dzulqaidah', 'Dzulhijjah'
+    ];
+
+    // Helper Umum
+    function cloneDefault() {
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return cloneDefault();
+        const parsed = JSON.parse(raw);
+        return {
+          ...cloneDefault(),
+          ...parsed,
+          prayers: { ...CILEUNGSI_PRAYERS, ...(parsed.prayers || {}) }
+        };
+      } catch (e) {
+        console.warn('Gagal membaca localStorage:', e);
+        return cloneDefault();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        return true;
+      } catch (e) {
+        console.warn('Gagal menyimpan localStorage:', e);
+        showToast('Penyimpanan penuh! Gunakan gambar lebih kecil atau hapus foto.');
+        return false;
+      }
+    }
+
+    function pad(n) {
+      return String(n).padStart(2, '0');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    // Perhitungan Tanggal Hijriah Pasti (Acuan: 28 Desember 2026 = 19 Rajab 1448 H)
+    function getHijriParts(date) {
+      const anchorUtc = Date.UTC(2026, 11, 28);
+      const curUtc = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+      let diffDays = Math.floor((curUtc - anchorUtc) / 86400000);
+
+      let hYear = 1448;
+      let hMonth = 7; // Rajab
+      let hDay = 19 + diffDays;
+
+      const monthLen = (m) => (m % 2 === 1 ? 30 : 29);
+
+      while (hDay > monthLen(hMonth)) {
+        hDay -= monthLen(hMonth);
+        hMonth++;
+        if (hMonth > 12) { hMonth = 1; hYear++; }
+      }
+      while (hDay < 1) {
+        hMonth--;
+        if (hMonth < 1) { hMonth = 12; hYear--; }
+        hDay += monthLen(hMonth);
+      }
+
+      return { hDay, hMonth, hYear };
+    }
+
+    function getHijriString(date) {
+      const { hDay, hMonth, hYear } = getHijriParts(date);
+      return `${hDay} ${HIJRI_MONTHS[hMonth - 1]} ${hYear} H`;
+    }
+
+    // Perhitungan Pasaran Jawa Pasti (Acuan: 28 Desember 2026 = Senin Kliwon)
+    function getJavaneseDay(date) {
+      const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+      const pasaran = ['Legi', 'Pahing', 'Pon', 'Wage', 'Kliwon'];
+      const anchorUtc = Date.UTC(2026, 11, 28); // Senin Kliwon (index 4)
+      const curUtc = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+      const diffDays = Math.floor((curUtc - anchorUtc) / 86400000);
+      const pIdx = ((4 + diffDays) % 5 + 5) % 5;
+      return `${days[date.getDay()]} ${pasaran[pIdx]}`;
+    }
+
+    // Hitung Mundur 6 Hari Besar Islam
+    function getHolidayCountdown(date) {
+      const cur = getHijriParts(date);
+      const hol = ISLAMIC_HOLIDAYS[holidayIdx] || ISLAMIC_HOLIDAYS[0];
+      const monthLen = (m) => (m % 2 === 1 ? 30 : 29);
+
+      const toDays = (y, m, d) => {
+        let total = y * 354 + d;
+        for (let i = 1; i < m; i++) total += monthLen(i);
+        return total;
+      };
+
+      const curTotal = toDays(cur.hYear, cur.hMonth, cur.hDay);
+      let targetTotal = toDays(cur.hYear, hol.hMonth, hol.hDay);
+      if (targetTotal < curTotal) {
+        targetTotal = toDays(cur.hYear + 1, hol.hMonth, hol.hDay);
+      }
+      const diff = targetTotal - curTotal;
+      if (diff === 0) return `Hari ini ${hol.name}`;
+      return `${hol.name} ${diff} hari lagi`;
+    }
+
+    // State Runtime
+    let state = loadState();
+    let currentMode = 'normal';
+    let manualOverride = false;
+    let manualTimer = null;
+    let showPasaran = false;
+    let holidayIdx = 0;
+    let activePrayerKey = 'subuh';
+    let prevPrayerKey = 'subuh';
+    let nextPrayerKey = 'dzuhur';
+    let currentVideoUrl = null;
+    let hasUploadedVideo = false;
+
+    // ==================== INDEXEDDB UNTUK VIDEO LOKAL ====================
+    function openVideoDB() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) {
+          reject(new Error('Browser tidak mendukung IndexedDB.'));
+          return;
+        }
+        const req = indexedDB.open(VIDEO_DB_NAME, 1);
+        req.onupgradeneeded = (ev) => {
+          const db = ev.target.result;
+          if (!db.objectStoreNames.contains(VIDEO_STORE_NAME)) {
+            db.createObjectStore(VIDEO_STORE_NAME);
+          }
+        };
+        req.onsuccess = (ev) => resolve(ev.target.result);
+        req.onerror = () => reject(req.error || new Error('Gagal membuka IndexedDB.'));
+      });
+    }
+
+    async function saveVideoBlob(blob) {
+      const db = await openVideoDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(VIDEO_STORE_NAME, 'readwrite');
+        tx.objectStore(VIDEO_STORE_NAME).put(blob, VIDEO_KEY);
+        tx.oncomplete = () => { db.close(); resolve(); };
+        tx.onerror = () => { db.close(); reject(tx.error || new Error('Gagal menyimpan video.')); };
+      });
+    }
+
+    async function getVideoBlob() {
+      const db = await openVideoDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(VIDEO_STORE_NAME, 'readonly');
+        const req = tx.objectStore(VIDEO_STORE_NAME).get(VIDEO_KEY);
+        req.onsuccess = () => { db.close(); resolve(req.result || null); };
+        req.onerror = () => { db.close(); reject(req.error || new Error('Gagal memuat video.')); };
+      });
+    }
+
+    async function deleteVideoBlob() {
+      const db = await openVideoDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(VIDEO_STORE_NAME, 'readwrite');
+        tx.objectStore(VIDEO_STORE_NAME).delete(VIDEO_KEY);
+        tx.oncomplete = () => { db.close(); resolve(); };
+        tx.onerror = () => { db.close(); reject(tx.error || new Error('Gagal menghapus video.')); };
+      });
+    }
+
+    function updateVideoControlsUI() {
+      const badge = document.getElementById('video-status-badge');
+      const box = document.getElementById('video-preview-box');
+      const playBtn = document.getElementById('btn-video-play');
+      const muteBtn = document.getElementById('btn-video-mute');
+      const volSlider = document.getElementById('inp-video-vol');
+      const volVal = document.getElementById('video-vol-val');
+
+      const volPercent = Math.round((Number(state.videoVolume ?? 0.5)) * 100);
+      volSlider.value = volPercent;
+      volVal.textContent = `${volPercent}%`;
+      muteBtn.textContent = state.videoMuted ? 'Unmute Suara' : 'Mute Suara';
+      playBtn.textContent = state.videoPausedByUser ? 'Play Video' : 'Pause Video';
+
+      if (hasUploadedVideo) {
+        badge.textContent = state.videoPausedByUser ? 'Dijeda' : 'Aktif';
+        badge.className = `text-[10px] font-semibold px-2 py-0.5 rounded-full ${state.videoPausedByUser ? 'bg-amber-600/30 text-amber-300' : 'bg-emerald-600/30 text-emerald-300'}`;
+        box.textContent = state.videoName || 'Video Lokal Aktif';
+      } else {
+        badge.textContent = 'Tidak ada';
+        badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-400';
+        box.textContent = 'Belum ada video diupload.';
+      }
+    }
+
+    function applyVideoElementState() {
+      const vid = document.getElementById('main-bg-video');
+      if (!vid) return;
+      vid.muted = Boolean(state.videoMuted);
+      vid.volume = Math.max(0, Math.min(1, Number(state.videoVolume ?? 0.5)));
+
+      if (!hasUploadedVideo) {
+        vid.classList.add('hidden');
+        vid.pause();
+        return;
+      }
+
+      vid.classList.remove('hidden');
+      // Otomatis pause saat masuk 4 layar khusus, lanjutkan saat kembali ke mode normal
+      if (currentMode !== 'normal' || state.videoPausedByUser) {
+        vid.pause();
+      } else {
+        vid.play().catch(() => {});
+      }
+      updateVideoControlsUI();
+    }
+
+    async function loadStoredVideo() {
+      try {
+        const blob = await getVideoBlob();
+        const vid = document.getElementById('main-bg-video');
+        if (currentVideoUrl) {
+          URL.revokeObjectURL(currentVideoUrl);
+          currentVideoUrl = null;
+        }
+        if (blob) {
+          currentVideoUrl = URL.createObjectURL(blob);
+          vid.src = currentVideoUrl;
+          hasUploadedVideo = true;
+        } else {
+          vid.removeAttribute('src');
+          vid.load();
+          hasUploadedVideo = false;
+        }
+        applyVideoElementState();
+      } catch (e) {
+        console.warn('Video IndexedDB tidak tersedia:', e);
+        hasUploadedVideo = false;
+        updateVideoControlsUI();
+      }
+    }
+
+    // ==================== BACKGROUND GAMBAR & KOMPRESI ====================
+    function renderBgPresets() {
+      const box = document.getElementById('bg-presets');
+      if (!box) return;
+      box.innerHTML = '';
+      BG_PRESETS.forEach((p) => {
+        const active = !hasUploadedVideo && state.bgType === 'preset' && state.bgValue === p.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `h-12 rounded-lg border text-[11px] font-bold text-white text-shadow-hard transition ${active ? 'border-emerald-400 ring-2 ring-emerald-400/50' : 'border-white/15 hover:border-white/40'}`;
+        btn.style.backgroundImage = p.css;
+        btn.style.backgroundSize = 'cover';
+        btn.style.backgroundPosition = 'center';
+        btn.textContent = p.label;
+        btn.addEventListener('click', () => {
+          state.bgType = 'preset';
+          state.bgValue = p.id;
+          saveState();
+          applyBackground();
+          renderBgPresets();
+        });
+        box.appendChild(btn);
+      });
+    }
+
+    function applyBackground() {
+      const canvas = document.getElementById('bg-canvas');
+      const overlay = document.getElementById('bg-overlay');
+      const thumb = document.getElementById('bg-preview-thumb');
+      const thumbLabel = document.getElementById('bg-preview-label');
+      const alpha = Math.max(0, Math.min(85, Number(state.bgOverlay ?? 45))) / 100;
+      overlay.style.background = `rgba(0,0,0,${alpha})`;
+      document.getElementById('overlay-val').textContent = `${Math.round(alpha * 100)}%`;
+
+      let bgCss = BG_PRESETS[0].css;
+      let labelText = 'Preset: Makkah';
+
+      if (state.bgType === 'preset') {
+        const found = BG_PRESETS.find((x) => x.id === state.bgValue) || BG_PRESETS[0];
+        bgCss = found.css;
+        labelText = `Preset: ${found.label}`;
+      } else if ((state.bgType === 'url' || state.bgType === 'upload') && state.bgValue) {
+        bgCss = `url("${state.bgValue}")`;
+        labelText = state.bgType === 'upload' ? 'Foto Sendiri (Tersimpan Lokal)' : 'Background URL';
+      }
+
+      canvas.style.backgroundImage = bgCss;
+      if (thumb) thumb.style.backgroundImage = bgCss;
+      if (thumbLabel) thumbLabel.textContent = labelText;
+    }
+
+    function compressImageFile(file, maxWidth = 1280, quality = 0.8) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Gagal membaca file gambar.'));
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Format gambar tidak didukung.'));
+          img.onload = () => {
+            let targetW = img.naturalWidth || img.width;
+            let targetH = img.naturalHeight || img.height;
+            if (targetW > maxWidth) {
+              targetH = Math.round((targetH * maxWidth) / targetW);
+              targetW = maxWidth;
+            }
+            const c = document.createElement('canvas');
+            c.width = targetW;
+            c.height = targetH;
+            const ctx = c.getContext('2d');
+            ctx.drawImage(img, 0, 0, targetW, targetH);
+            resolve(c.toDataURL('image/jpeg', quality));
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // ==================== TEMA & JADWAL SHOLAT ====================
+    function renderPrayerGrid() {
+      const grid = document.getElementById('prayer-grid');
+      grid.innerHTML = '';
+
+      const themeStyles = {
+        1: { head: 'bg-[#1365a8]', body: 'bg-[#4f6d82]/95', label: 'text-[#ffe600]', num: 'text-white text-shadow-hard' },
+        2: { head: 'bg-[#0b4f8a]', body: 'bg-[#5c788a]/95', label: 'text-[#ffe600]', num: 'text-white text-shadow-hard' },
+        3: { head: 'bg-[#259b24]', body: 'bg-[#8c8c8c]/95', label: 'text-[#fff000]', num: 'text-[#22ff44] text-outline' },
+        4: { head: 'bg-[#1e6db8]', body: 'bg-[#5c6d8f]/95', label: 'text-[#ffe600]', num: 'text-[#f5c2ff] text-shadow-hard' },
+        5: { head: 'bg-[#c9c914]', body: 'bg-[#a6a68a]/95', label: 'text-black', num: 'text-[#fff700] text-outline' }
+      };
+      const st = themeStyles[state.theme] || themeStyles[1];
+
+      PRAYER_KEYS.forEach((k) => {
+        const isPrev = k === prevPrayerKey;
+        const col = document.createElement('div');
+        col.className = 'flex flex-col text-center overflow-hidden';
+        col.innerHTML = `
+          <div class="${st.head} py-1 border-b border-black/30">
+            <span class="font-extrabold text-[10px] sm:text-base md:text-xl ${isPrev ? 'text-[#ff3b30] drop-shadow' : st.label}">${PRAYER_LABELS[k]}</span>
+          </div>
+          <div class="${st.body} py-1.5 sm:py-2.5">
+            <span class="tabular-nums font-black text-sm sm:text-2xl md:text-4xl lg:text-5xl ${isPrev ? 'text-[#ff3b30] text-outline' : st.num}">${state.prayers[k]}</span>
+          </div>
+        `;
+        grid.appendChild(col);
+      });
+    }
+
+    function applyTheme(num) {
+      state.theme = Number(num) || 1;
+      const mosque = document.getElementById('hdr-mosque');
+      const city = document.getElementById('hdr-city');
+      const clock = document.getElementById('hdr-clock');
+
+      const palette = {
+        1: ['#00e699', '#ff9900', '#ffe066'],
+        2: ['#00e68a', '#ff9900', '#fff066'],
+        3: ['#ffe600', '#33ff33', '#ffffff'],
+        4: ['#e033ff', '#d4ff4d', '#ff33ff'],
+        5: ['#ff5500', '#ffa31a', '#ffea00']
+      }[state.theme];
+
+      mosque.style.color = palette[0];
+      city.style.color = palette[1];
+      clock.style.color = palette[2];
+
+      document.querySelectorAll('.theme-btn').forEach((b) => {
+        const active = Number(b.dataset.theme) === state.theme;
+        b.classList.toggle('bg-emerald-600', active);
+        b.classList.toggle('border-emerald-400', active);
+      });
+
+      renderPrayerGrid();
+      saveState();
+    }
+
+    // ==================== 4 LAYAR KHUSUS OTOMATIS & MANUAL ====================
+    function showScreen(mode) {
+      currentMode = mode;
+      ['normal', 'pre-adzan', 'adzan', 'iqomah', 'sholat'].forEach((m) => {
+        document.getElementById(`mode-${m}`).classList.toggle('hidden', m !== mode);
+      });
+      // Pause video saat layar khusus aktif, lanjutkan saat kembali ke mode normal
+      applyVideoElementState();
+    }
+
+    function clearManualTimer() {
+      if (manualTimer) {
+        clearInterval(manualTimer);
+        manualTimer = null;
+      }
+    }
+
+    function startManualMode(mode) {
+      clearManualTimer();
+      if (mode === 'normal') {
+        manualOverride = false;
+        showScreen('normal');
+        return;
+      }
+      manualOverride = true;
+      showScreen(mode);
+
+      const targetKey = nextPrayerKey || 'dzuhur';
+      const label = PRAYER_LABELS[targetKey];
+      const pretty = label.charAt(0) + label.slice(1).toLowerCase();
+
+      if (mode === 'pre-adzan') {
+        const total = Math.max(5, Number(state.preAdzanSeconds) || 10);
+        let remain = total;
+        document.getElementById('pre-prayer-name').textContent = label;
+        const ring = document.getElementById('pre-ring');
+        const txt = document.getElementById('pre-timer');
+        const render = () => {
+          txt.textContent = `${Math.floor(remain / 60)}:${pad(remain % 60)}`;
+          ring.style.strokeDashoffset = 314.16 * (1 - remain / total);
+        };
+        render();
+        manualTimer = setInterval(() => {
+          if (remain > 0) { remain--; render(); }
+          else { startManualMode('adzan'); }
+        }, 1000);
+      } else if (mode === 'adzan') {
+        const total = Math.max(10, Number(state.adzanSeconds) || 120);
+        let remain = total;
+        document.getElementById('adzan-prayer-name').textContent = label;
+        const bar = document.getElementById('adzan-progress');
+        bar.style.width = '100%';
+        manualTimer = setInterval(() => {
+          if (remain > 0) {
+            remain--;
+            bar.style.width = `${(remain / total) * 100}%`;
+          } else {
+            startManualMode('iqomah');
+          }
+        }, 1000);
+      } else if (mode === 'iqomah') {
+        let remain = Math.max(1, Number(state.iqomahMinutes) || 10) * 60;
+        const txt = document.getElementById('iqomah-timer');
+        const render = () => {
+          txt.textContent = `${pad(Math.floor(remain / 60))} : ${pad(remain % 60)}`;
+        };
+        render();
+        manualTimer = setInterval(() => {
+          if (remain > 0) { remain--; render(); }
+          else { startManualMode('sholat'); }
+        }, 1000);
+      } else if (mode === 'sholat') {
+        document.getElementById('sholat-label').textContent = `Waktu Sholat ${pretty}`;
+      }
+    }
+
+    function evaluateAutoScreen(curSec) {
+      if (!state.autoMode || manualOverride) return;
+
+      const preDur = Math.max(5, Number(state.preAdzanSeconds) || 10);
+      const adzanDur = Math.max(10, Number(state.adzanSeconds) || 120);
+      const iqomahDur = Math.max(1, Number(state.iqomahMinutes) || 10) * 60;
+      const sholatDur = Math.max(1, Number(state.sholatMinutes) || 10) * 60;
+
+      for (const k of OBLIGATORY_KEYS) {
+        const [h, m] = state.prayers[k].split(':').map(Number);
+        const targetSec = h * 3600 + m * 60;
+        const diff = curSec - targetSec;
+        const label = PRAYER_LABELS[k];
+        const pretty = label.charAt(0) + label.slice(1).toLowerCase();
+
+        if (diff >= -preDur && diff < 0) {
+          const remain = -diff;
+          if (currentMode !== 'pre-adzan') showScreen('pre-adzan');
+          document.getElementById('pre-prayer-name').textContent = label;
+          document.getElementById('pre-timer').textContent = `${Math.floor(remain / 60)}:${pad(remain % 60)}`;
+          document.getElementById('pre-ring').style.strokeDashoffset = 314.16 * (1 - remain / preDur);
+          return;
+        }
+        if (diff >= 0 && diff < adzanDur) {
+          const remain = adzanDur - diff;
+          if (currentMode !== 'adzan') showScreen('adzan');
+          document.getElementById('adzan-prayer-name').textContent = label;
+          document.getElementById('adzan-progress').style.width = `${(remain / adzanDur) * 100}%`;
+          return;
+        }
+        if (diff >= adzanDur && diff < adzanDur + iqomahDur) {
+          const remain = (adzanDur + iqomahDur) - diff;
+          if (currentMode !== 'iqomah') showScreen('iqomah');
+          document.getElementById('iqomah-timer').textContent = `${pad(Math.floor(remain / 60))} : ${pad(remain % 60)}`;
+          return;
+        }
+        if (diff >= adzanDur + iqomahDur && diff < adzanDur + iqomahDur + sholatDur) {
+          if (currentMode !== 'sholat') showScreen('sholat');
+          document.getElementById('sholat-label').textContent = `Waktu Sholat ${pretty}`;
+          return;
+        }
+      }
+
+      if (currentMode !== 'normal') showScreen('normal');
+    }
+
+    // ==================== JAM & ROTASI ====================
+    function updateClock() {
+      const now = new Date();
+      const clockStr = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+      document.getElementById('hdr-clock').textContent = clockStr;
+      document.getElementById('adzan-clock').textContent = clockStr;
+      document.getElementById('sholat-clock').textContent = clockStr;
+
+      const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+      const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+      document.getElementById('hdr-day').textContent = days[now.getDay()];
+      document.getElementById('hdr-date').textContent = `${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+
+      const curSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+      // Countdown hanya untuk 5 sholat fardhu (SYURUQ dilewati)
+      let nextKey = 'subuh';
+      let bestDiff = Infinity;
+      OBLIGATORY_KEYS.forEach((k) => {
+        const [h, m] = state.prayers[k].split(':').map(Number);
+        const diff = (h * 3600 + m * 60) - curSec;
+        if (diff > 0 && diff < bestDiff) { bestDiff = diff; nextKey = k; }
+      });
+      if (bestDiff === Infinity) {
+        const [h, m] = state.prayers.subuh.split(':').map(Number);
+        bestDiff = (86400 - curSec) + (h * 3600 + m * 60);
+      }
+
+      // Highlight merah pada waktu sholat fardhu sebelumnya (yang sudah masuk)
+      const prevIdx = (OBLIGATORY_KEYS.indexOf(nextKey) - 1 + OBLIGATORY_KEYS.length) % OBLIGATORY_KEYS.length;
+      const prevKey = OBLIGATORY_KEYS[prevIdx];
+
+      const prevChanged = prevPrayerKey !== prevKey;
+      prevPrayerKey = prevKey;
+      nextPrayerKey = nextKey;
+      if (prevChanged || activePrayerKey !== prevKey) {
+        activePrayerKey = prevKey;
+        renderPrayerGrid();
+      }
+      document.getElementById('next-name').textContent = PRAYER_LABELS[nextKey].charAt(0) + PRAYER_LABELS[nextKey].slice(1).toLowerCase();
+      document.getElementById('next-countdown').textContent = `${pad(Math.floor(bestDiff / 3600))}:${pad(Math.floor((bestDiff % 3600) / 60))}:${pad(bestDiff % 60)}`;
+
+      evaluateAutoScreen(curSec);
+    }
+
+    function rotateSubdate() {
+      const el = document.getElementById('hdr-subdate');
+      el.style.opacity = '0';
+      setTimeout(() => {
+        showPasaran = !showPasaran;
+        el.textContent = showPasaran ? getJavaneseDay(new Date()) : getHijriString(new Date());
+        el.style.opacity = '1';
+      }, 300);
+    }
+
+    function rotateHoliday() {
+      const el = document.getElementById('holiday-text');
+      el.style.opacity = '0';
+      setTimeout(() => {
+        holidayIdx = (holidayIdx + 1) % ISLAMIC_HOLIDAYS.length;
+        el.textContent = getHolidayCountdown(new Date());
+        el.style.opacity = '1';
+      }, 300);
+    }
+
+    function syncInputs() {
+      document.getElementById('hdr-mosque').textContent = state.mosqueName;
+      document.getElementById('hdr-city').textContent = state.mosqueCity;
+      document.getElementById('running-body').textContent = `-- ${state.runningText}`;
+      const speed = Math.max(15, Math.min(90, Number(state.marqueeSpeed) || 38));
+      document.getElementById('running-text').style.animationDuration = `${speed}s`;
+      document.getElementById('speed-val').textContent = `${speed}s`;
+      document.getElementById('inp-speed').value = speed;
+      document.getElementById('hdr-subdate').textContent = getHijriString(new Date());
+      document.getElementById('holiday-text').textContent = getHolidayCountdown(new Date());
+
+      document.getElementById('inp-auto-mode').checked = Boolean(state.autoMode);
+      document.getElementById('auto-mode-label').textContent = state.autoMode ? 'ON' : 'OFF';
+      document.getElementById('auto-badge').className = `inline-block w-2 h-2 rounded-full ${state.autoMode ? 'bg-emerald-400' : 'bg-zinc-500'}`;
+
+      document.getElementById('inp-pre-sec').value = state.preAdzanSeconds;
+      document.getElementById('inp-adzan-sec').value = state.adzanSeconds;
+      document.getElementById('inp-iqomah').value = state.iqomahMinutes;
+      document.getElementById('inp-sholat-min').value = state.sholatMinutes;
+
+      document.getElementById('inp-mosque').value = state.mosqueName;
+      document.getElementById('inp-city').value = state.mosqueCity;
+      document.getElementById('inp-running').value = state.runningText;
+      document.getElementById('inp-overlay').value = state.bgOverlay;
+      document.getElementById('inp-bg-url').value = state.bgType === 'url' ? state.bgValue : '';
+
+      PRAYER_KEYS.forEach((k) => {
+        document.getElementById(`p-${k}`).value = state.prayers[k];
+      });
+      updateVideoControlsUI();
+    }
+
+    // ==================== EVENT LISTENERS ====================
+    const drawer = document.getElementById('settings-drawer');
+    document.getElementById('btn-open-drawer').addEventListener('click', () => drawer.classList.remove('hidden'));
+    document.getElementById('btn-close-drawer').addEventListener('click', () => drawer.classList.add('hidden'));
+    drawer.addEventListener('click', (e) => { if (e.target === drawer) drawer.classList.add('hidden'); });
+
+    document.getElementById('btn-fullscreen').addEventListener('click', () => {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+      else document.exitFullscreen?.().catch(() => {});
+    });
+
+    document.querySelectorAll('.theme-btn').forEach((b) => b.addEventListener('click', () => {
+      applyTheme(b.dataset.theme);
+      startManualMode('normal');
+    }));
+
+    document.querySelectorAll('.mode-btn').forEach((b) => b.addEventListener('click', () => {
+      startManualMode(b.dataset.mode);
+    }));
+
+    document.getElementById('inp-auto-mode').addEventListener('change', (e) => {
+      state.autoMode = e.target.checked;
+      document.getElementById('auto-mode-label').textContent = state.autoMode ? 'ON' : 'OFF';
+      document.getElementById('auto-badge').className = `inline-block w-2 h-2 rounded-full ${state.autoMode ? 'bg-emerald-400' : 'bg-zinc-500'}`;
+      saveState();
+      if (!state.autoMode && !manualOverride) showScreen('normal');
+    });
+
+    // Event Listener: Upload & Kontrol Video Lokal (IndexedDB)
+    document.getElementById('inp-bg-video').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      if (!file.type.startsWith('video/')) {
+        showToast('Pilih file video yang valid (MP4, WebM, atau Ogg).');
+        e.target.value = '';
+        return;
+      }
+      const labelEl = document.getElementById('video-file-label');
+      labelEl.textContent = 'Menyimpan video ke IndexedDB...';
+      try {
+        await saveVideoBlob(file);
+        state.videoName = file.name;
+        state.videoPausedByUser = false;
+        saveState();
+        await loadStoredVideo();
+        renderBgPresets();
+        labelEl.textContent = 'Upload Video Sendiri (MP4/WebM/Ogg)';
+        showToast('Video background berhasil disimpan & diputar!');
+      } catch (err) {
+        labelEl.textContent = 'Upload Video Sendiri (MP4/WebM/Ogg)';
+        showToast(err.message || 'Gagal menyimpan video.');
+      }
+      e.target.value = '';
+    });
+
+    document.getElementById('btn-video-play').addEventListener('click', () => {
+      if (!hasUploadedVideo) {
+        showToast('Belum ada video yang diupload.');
+        return;
+      }
+      state.videoPausedByUser = !state.videoPausedByUser;
+      saveState();
+      applyVideoElementState();
+    });
+
+    document.getElementById('btn-video-mute').addEventListener('click', () => {
+      state.videoMuted = !state.videoMuted;
+      saveState();
+      applyVideoElementState();
+    });
+
+    document.getElementById('inp-video-vol').addEventListener('input', (e) => {
+      const percent = Number(e.target.value);
+      state.videoVolume = percent / 100;
+      document.getElementById('video-vol-val').textContent = `${percent}%`;
+      if (percent > 0 && state.videoMuted) state.videoMuted = false;
+      saveState();
+      applyVideoElementState();
+    });
+
+    document.getElementById('btn-video-remove').addEventListener('click', async () => {
+      try {
+        await deleteVideoBlob();
+        state.videoName = '';
+        state.videoPausedByUser = false;
+        saveState();
+        await loadStoredVideo();
+        renderBgPresets();
+        showToast('Video dihapus. Kembali ke background gambar.');
+      } catch (err) {
+        showToast('Gagal menghapus video.');
+      }
+    });
+
+    // Event Listener: Upload Foto Sendiri (Kompresi Canvas)
+    document.getElementById('inp-bg-file').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        showToast('Pilih file gambar (JPG, PNG, atau WebP).');
+        e.target.value = '';
+        return;
+      }
+      const labelEl = document.getElementById('bg-file-label');
+      labelEl.textContent = 'Mengompresi & menyimpan foto...';
+      try {
+        const dataUrl = await compressImageFile(file, 1280, 0.8);
+        state.bgType = 'upload';
+        state.bgValue = dataUrl;
+        if (saveState()) {
+          applyBackground();
+          renderBgPresets();
+          labelEl.textContent = `Foto aktif: ${file.name}`;
+          showToast('Foto sendiri berhasil dikompres & diterapkan!');
+        } else {
+          labelEl.textContent = 'Upload Foto Sendiri (JPG/PNG/WebP)';
+        }
+      } catch (err) {
+        labelEl.textContent = 'Upload Foto Sendiri (JPG/PNG/WebP)';
+        showToast(err.message || 'Gagal memproses foto.');
+      }
+      e.target.value = '';
+    });
+
+    document.getElementById('btn-apply-url').addEventListener('click', () => {
+      const url = document.getElementById('inp-bg-url').value.trim();
+      if (!url) { showToast('Masukkan URL gambar terlebih dahulu.'); return; }
+      state.bgType = 'url';
+      state.bgValue = url;
+      saveState();
+      applyBackground();
+      renderBgPresets();
+      showToast('Background URL diterapkan.');
+    });
+
+    document.getElementById('btn-reset-bg').addEventListener('click', async () => {
+      try { await deleteVideoBlob(); } catch (_) {}
+      state.bgType = 'preset';
+      state.bgValue = 'makkah';
+      state.bgOverlay = 45;
+      state.videoName = '';
+      state.videoPausedByUser = false;
+      document.getElementById('inp-overlay').value = 45;
+      document.getElementById('inp-bg-url').value = '';
+      document.getElementById('bg-file-label').textContent = 'Upload Foto Sendiri (JPG/PNG/WebP)';
+      saveState();
+      await loadStoredVideo();
+      applyBackground();
+      renderBgPresets();
+      showToast('Background & video dikembalikan ke default.');
+    });
+
+    document.getElementById('inp-overlay').addEventListener('input', (e) => {
+      state.bgOverlay = Number(e.target.value);
+      applyBackground();
+      saveState();
+    });
+
+    document.getElementById('inp-speed').addEventListener('input', (e) => {
+      state.marqueeSpeed = Number(e.target.value);
+      document.getElementById('running-text').style.animationDuration = `${state.marqueeSpeed}s`;
+      document.getElementById('speed-val').textContent = `${state.marqueeSpeed}s`;
+      saveState();
+    });
+
+    document.getElementById('btn-preset-cileungsi').addEventListener('click', () => {
+      state.prayers = { ...CILEUNGSI_PRAYERS };
+      state.mosqueCity = 'Cileungsi, Bogor, Jawa Barat';
+      if (saveState()) {
+        syncInputs();
+        renderPrayerGrid();
+        updateClock();
+        showToast('Preset jadwal Cileungsi diterapkan!');
+      }
+    });
+
+    document.getElementById('btn-save').addEventListener('click', () => {
+      state.autoMode = document.getElementById('inp-auto-mode').checked;
+      state.preAdzanSeconds = Math.max(5, Number(document.getElementById('inp-pre-sec').value) || 10);
+      state.adzanSeconds = Math.max(10, Number(document.getElementById('inp-adzan-sec').value) || 120);
+      state.iqomahMinutes = Math.max(1, Number(document.getElementById('inp-iqomah').value) || 10);
+      state.sholatMinutes = Math.max(1, Number(document.getElementById('inp-sholat-min').value) || 10);
+
+      state.mosqueName = document.getElementById('inp-mosque').value.trim() || DEFAULT_STATE.mosqueName;
+      state.mosqueCity = document.getElementById('inp-city').value.trim() || DEFAULT_STATE.mosqueCity;
+      state.runningText = document.getElementById('inp-running').value.trim() || DEFAULT_STATE.runningText;
+      state.marqueeSpeed = Math.max(15, Math.min(90, Number(document.getElementById('inp-speed').value) || 38));
+
+      PRAYER_KEYS.forEach((k) => {
+        const val = document.getElementById(`p-${k}`).value;
+        state.prayers[k] = val && /^\d{2}:\d{2}$/.test(val) ? val : CILEUNGSI_PRAYERS[k];
+      });
+      if (saveState()) {
+        syncInputs();
+        renderPrayerGrid();
+        updateClock();
+        showToast('Pengaturan & jadwal sholat tersimpan!');
+      }
+    });
+
+    document.getElementById('btn-reset-all').addEventListener('click', async () => {
+      try { await deleteVideoBlob(); } catch (_) {}
+      state = cloneDefault();
+      saveState();
+      syncInputs();
+      applyTheme(state.theme);
+      applyBackground();
+      await loadStoredVideo();
+      renderBgPresets();
+      startManualMode('normal');
+      updateClock();
+      showToast('Semua pengaturan direset ke default.');
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      syncInputs();
+      renderBgPresets();
+      applyBackground();
+      loadStoredVideo();
+      applyTheme(state.theme);
+      updateClock();
+      setInterval(updateClock, 1000);
+      setInterval(rotateSubdate, 5000);
+      setInterval(rotateHoliday, 5000);
+    });
+  </script>
+</body>
+</html>
